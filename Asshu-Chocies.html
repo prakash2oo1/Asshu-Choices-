@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>One Point</title>
+  <style>
+    :root {
+      --ink: #eef2ef;
+      --muted: #a9b8af;
+      --sage: #b9cabf;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background-color: #0e1210;
+      color: #eef2ef;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      overflow: hidden;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      width: 32rem;
+      height: 32rem;
+      border-radius: 50%;
+      filter: blur(100px);
+      pointer-events: none;
+      opacity: 0.09;
+    }
+
+    body::before {
+      left: -16rem;
+      top: -18rem;
+      background: #cfe8d7;
+    }
+
+    body::after {
+      right: -18rem;
+      bottom: -20rem;
+      background: #b5cbbd;
+    }
+
+    .stage {
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+      height: 100dvh;
+      width: 100vw;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      text-align: center;
+      gap: 2.25rem;
+    }
+
+    .stage::before {
+      content: "";
+      position: absolute;
+      inset: 1.25rem;
+      border: 1px solid rgba(238, 242, 239, 0.07);
+      border-radius: 1.25rem;
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      position: absolute;
+      top: clamp(2.25rem, 7vh, 4.5rem);
+      color: var(--sage);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.32em;
+      text-transform: uppercase;
+    }
+
+    .point {
+      max-width: 24ch;
+      font-size: clamp(1.5rem, 3.8vw, 2.75rem);
+      font-weight: 600;
+      line-height: 1.35;
+      letter-spacing: -0.02em;
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity 0.28s ease, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .point.out {
+      opacity: 0;
+      transform: translateY(-14px);
+    }
+
+    .point.prep {
+      opacity: 0;
+      transform: translateY(14px);
+      transition: none;
+    }
+
+    .progress-wrap {
+      width: min(18rem, 55vw);
+      display: grid;
+      gap: 0.8rem;
+    }
+
+    .progress-track {
+      height: 2px;
+      width: 100%;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(238, 242, 239, 0.12);
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: calc(100% / 15);
+      border-radius: inherit;
+      background: var(--sage);
+      transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .counter {
+      color: #809087;
+      font-size: 0.72rem;
+      letter-spacing: 0.18em;
+    }
+
+    .next-btn {
+      appearance: none;
+      background: transparent;
+      color: #a9b8af;
+      border: 1px solid rgba(238, 242, 239, 0.2);
+      border-radius: 999px;
+      padding: 0.7rem 1.6rem;
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: color 0.2s ease, border-color 0.2s ease, transform 0.22s ease;
+      z-index: 3;
+    }
+
+    .next-btn:hover {
+      color: #ffffff;
+      border-color: rgba(238, 242, 239, 0.55);
+      transform: translateY(-1px);
+    }
+
+    .next-btn:active {
+      transform: scale(0.97);
+    }
+
+    .flower-wrap {
+      position: absolute;
+      left: 50%;
+      bottom: 3.5%;
+      width: 12rem;
+      height: 12rem;
+      transform: translateX(-50%) scale(0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.8s ease, transform 1.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .flower-wrap.visible {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    .rose {
+      position: absolute;
+      left: 50%;
+      top: 27%;
+      width: 7rem;
+      height: 7rem;
+      transform: translate(-50%, -50%);
+    }
+
+    .rose-petal {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 3.1rem;
+      height: 4.1rem;
+      border-radius: 75% 25% 65% 35% / 80% 35% 65% 20%;
+      background: linear-gradient(135deg, #ff6b72 0%, #ba1028 48%, #730716 100%);
+      box-shadow: inset 0.35rem 0.15rem 0.7rem rgba(255, 170, 174, 0.28),
+                  0 0.35rem 1rem rgba(97, 4, 20, 0.35);
+      transform-origin: 50% 88%;
+      transform: translate(-50%, -88%) rotate(var(--r)) scale(0);
+      transition: transform 1.15s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+      transition-delay: var(--d);
+    }
+
+    .flower-wrap.visible .rose-petal {
+      transform: translate(-50%, -88%) rotate(var(--r)) scale(1);
+    }
+
+    .rose-petal.inner {
+      width: 2.15rem;
+      height: 2.8rem;
+      z-index: 4;
+      background: linear-gradient(135deg, #f64d5b, #8f091d 70%);
+    }
+
+    .rose-petal.inner:nth-last-of-type(2) {
+      transform-origin: 50% 70%;
+    }
+
+    .rose-core {
+      position: absolute;
+      z-index: 8;
+      left: 50%;
+      top: 50%;
+      width: 1.15rem;
+      height: 1.15rem;
+      border-radius: 55% 45% 60% 40%;
+      background: radial-gradient(circle at 35% 30%, #ff8c91, #ad1025 65%, #680713);
+      transform: translate(-50%, -50%) scale(0) rotate(-20deg);
+      transition: transform 0.6s 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .flower-wrap.visible .rose-core {
+      transform: translate(-50%, -50%) scale(1) rotate(8deg);
+    }
+
+    .rose-stem {
+      position: absolute;
+      z-index: -1;
+      left: 50%;
+      top: 50%;
+      width: 0.28rem;
+      height: 6.5rem;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #385d42, #75977b 50%, #2d5037);
+      transform: translate(-50%, 0) scaleY(0);
+      transform-origin: top;
+      transition: transform 0.85s 0.35s ease;
+    }
+
+    .flower-wrap.visible .rose-stem {
+      transform: translate(-50%, 0) scaleY(1);
+    }
+
+    .rose-leaf {
+      position: absolute;
+      z-index: 1;
+      width: 3rem;
+      height: 1.35rem;
+      border-radius: 100% 0 100% 0;
+      background: linear-gradient(135deg, #91ad96, #3e6548);
+      box-shadow: inset 0 0 0 1px rgba(210, 229, 215, 0.12);
+      transform: scale(0);
+      transition: transform 0.65s 1s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .rose-leaf.left {
+      left: 1.45rem;
+      top: 7rem;
+      transform-origin: right;
+      rotate: 12deg;
+    }
+
+    .rose-leaf.right {
+      right: 1.35rem;
+      top: 8.2rem;
+      transform-origin: left;
+      rotate: 192deg;
+    }
+
+    .flower-wrap.visible .rose-leaf {
+      transform: scale(1);
+    }
+
+    body.flower-final .point {
+      margin-bottom: 5.8rem;
+    }
+
+    body.flower-final .footer-note {
+      opacity: 0;
+    }
+
+    .footer-note {
+      position: absolute;
+      bottom: clamp(1.5rem, 4vh, 3rem);
+      color: #718078;
+      font-size: 0.68rem;
+      letter-spacing: 0.12em;
+      transition: opacity 0.5s ease;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .point, .next-btn {
+        transition: none !important;
+      }
+    }
+
+    @media (max-height: 560px) {
+      .eyebrow { top: 1.25rem; }
+      .stage { gap: 1.25rem; }
+      .flower-wrap { transform: translateX(-50%) scale(0.58); bottom: -1.5rem; }
+      .flower-wrap.visible { transform: translateX(-50%) scale(0.58); }
+      body.flower-final .point { margin-bottom: 4rem; }
+    }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <p class="eyebrow">One Point</p>
+    <p class="point" id="pointText">Do not bring up her health.</p>
+    <button type="button" class="next-btn" id="nextBtn">Next</button>
+    <div class="progress-wrap" aria-hidden="true">
+      <div class="progress-track">
+        <div class="progress-bar" style="width: 6.66667%;"></div>
+      </div>
+      <div class="counter">1 of 15</div>
+    </div>
+    <div class="flower-wrap" id="flowerWrap">
+      <div class="rose">
+        <div class="rose-petal" style="--r: 0deg; --d: 0.05s;"></div>
+        <div class="rose-petal" style="--r: 45deg; --d: 0.12s;"></div>
+        <div class="rose-petal" style="--r: 90deg; --d: 0.19s;"></div>
+        <div class="rose-petal" style="--r: 135deg; --d: 0.26s;"></div>
+        <div class="rose-petal" style="--r: 180deg; --d: 0.33s;"></div>
+        <div class="rose-petal" style="--r: 225deg; --d: 0.40s;"></div>
+        <div class="rose-petal" style="--r: 270deg; --d: 0.47s;"></div>
+        <div class="rose-petal" style="--r: 315deg; --d: 0.54s;"></div>
+        <div class="rose-petal inner" style="--r: 22deg; --d: 0.58s;"></div>
+        <div class="rose-petal inner" style="--r: 112deg; --d: 0.64s;"></div>
+        <div class="rose-petal inner" style="--r: 202deg; --d: 0.70s;"></div>
+        <div class="rose-petal inner" style="--r: 292deg; --d: 0.76s;"></div>
+        <div class="rose-core"></div>
+      </div>
+      <div class="rose-stem"></div>
+      <div class="rose-leaf left"></div>
+      <div class="rose-leaf right"></div>
+    </div>
+    <p class="footer-note">Keep it gentle.</p>
+  </main>
+
+  <script>
+    const points = [
+      "Do not bring up her health.",
+      "Do not mention having three meals a day.",
+      "Never stop her from doing anything—whether good or bad—and do not act as if you have the right to stop her.",
+      "Never put any restrictions on her, even if you think they are for her own good—not even in your dreams.",
+      "Do not tell her to study or focus on things.",
+      "Never ask her why she went to the UK.",
+      "Do not expect anything from her just because you told her to do it; as she says, \"Mere se expect mat kar,\" and you shouldn't expect things that way.",
+      "Never question her sleep.",
+      "Do not discuss the future.",
+      "Do not expect to be included in her life decisions.",
+      "Going to the UK was completely her decision, so do not keep questioning her about it over and over.",
+      "Perspectives on long distance can change, and talking about it can lead to mental pressure.",
+      "She does not plan for or know what will happen in the future because it is uncertain, so do not ask about it.",
+      "She cannot give any assurance about living together in the future.",
+      "Decisions already made cannot be undone, and bringing them up or blaming her for making the wrong choice causes her trauma—so never do that."
+    ];
+
+    let index = 0;
+    let animating = false;
+    const pointEl = document.getElementById("pointText");
+    const nextBtn = document.getElementById("nextBtn");
+    const progressBar = document.querySelector(".progress-bar");
+    const counter = document.querySelector(".counter");
+    const flowerWrap = document.getElementById("flowerWrap");
+
+    nextBtn.addEventListener("click", () => {
+      if (animating) return;
+      animating = true;
+      index = (index + 1) % points.length;
+
+      pointEl.classList.add("out");
+
+      setTimeout(() => {
+        pointEl.textContent = points[index];
+        pointEl.classList.remove("out");
+        pointEl.classList.add("prep");
+        void pointEl.offsetWidth;
+        pointEl.classList.remove("prep");
+
+        setTimeout(() => {
+          animating = false;
+        }, 360);
+      }, 240);
+
+      // Update progress bar and counter
+      const progressPercentage = ((index + 1) / points.length) * 100;
+      progressBar.style.width = `${progressPercentage}%`;
+      counter.textContent = `${index + 1} of ${points.length}`;
+
+      // Show flower animation on the final slide
+      if (index === points.length - 1) {
+        flowerWrap.classList.add("visible");
+        setTimeout(() => {
+          document.body.classList.add("flower-final");
+        }, 1200);
+      } else {
+        flowerWrap.classList.remove("visible");
+        document.body.classList.remove("flower-final");
+      }
+    });
+  </script>
+</body>
+</html>
